@@ -56,8 +56,12 @@ def test_reply_destination_attribution_and_exact_source_survive_resume(tmp_path,
     assert reply['user']['login'] == 'author'
 
 
-@pytest.mark.parametrize('source_kind', ['review', 'issue_comment', 'inline_comment'])
-def test_bundled_quote_answer_body_recovers_as_one_publication(tmp_path, source_kind):
+@pytest.mark.parametrize('source_kind, legacy_inline_heading', [
+    ('review', False), ('issue_comment', False), ('inline_comment', False),
+    ('inline_comment', True),
+])
+def test_bundled_quote_answer_body_recovers_as_one_publication(
+        tmp_path, source_kind, legacy_inline_heading):
     root = tmp_path/'exercise'
     exercise.initialize(root)
     pr, head = exercise.fixture.PR, exercise.fixture.HEAD
@@ -68,11 +72,14 @@ def test_bundled_quote_answer_body_recovers_as_one_publication(tmp_path, source_
     }[source_kind]
     source = {'kind': source_kind, 'id': source_id, 'url': pr+'#'+fragment+str(source_id)}
     author = 'maintainer' if source_kind == 'issue_comment' else 'reviewer'
-    body = (f"Reply to [comment]({source['url']}) from @{author}:\n\n"
-            '> Please handle empty input.\n>\n> Keep the result empty.\n\n'
+    body = ('> Please handle empty input.\n>\n> Keep the result empty.\n\n'
             'Addressed. Empty input now returns an empty list.\n\n'
             '> Does the regression test pass?\n\n'
             'Yes, the focused regression test passes.')
+    # New inline replies omit the heading. Historical pending replies retain
+    # their exact original body when recovered under the current guidance.
+    if source_kind != 'inline_comment' or legacy_inline_heading:
+        body = f"Reply to [comment]({source['url']}) from @{author}:\n\n" + body
     request = {'kind': 'reply-comment', 'pr': pr, 'head': head, 'source': source, 'body': body}
     if source_kind == 'inline_comment':
         source['thread_id'] = 'PRRT_fixture'

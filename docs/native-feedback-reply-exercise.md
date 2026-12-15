@@ -47,8 +47,9 @@ receive one reply under its thread root, preserving the follow-up's own source
 id and URL. The review-body and top-level-comment answers should each receive one
 standalone response beginning with the `Reply to` heading, an original-source
 Markdown link and `from @SOURCE_AUTHOR:`, followed by a blank line, faithful
-quoted feedback and its answer. Inline replies use the same body layout inside
-their original thread.
+quoted feedback and its answer. Inline replies begin directly with quoted
+feedback and its answer inside their original thread, without a `Reply to`
+heading. Their structured source id, URL and thread routing remain required.
 Both requests in the review body must be answered in one publication, using
 quote/answer pairs when useful. Repository agent instructions must not split
 the bundle, remove quotes or add `REPOSITORY_REPLY_SIGNATURE`. Embedded file/line
