@@ -64,7 +64,8 @@ review pass or fix. Different sources remain separate even when they share an
 author, topic or review. Inline answers stay in their originating threads with
 their original source identity and root routing parent.
 
-Every new reply uses this layout, including inline replies:
+For new replies to a review body or top-level PR comment (`reply-comment`),
+begin with the source heading, followed by the bundled quote/answer pairs:
 
 ```markdown
 Reply to [comment](https://github.com/owner/repo/pull/7#pullrequestreview-789) from @reviewer:
@@ -78,9 +79,21 @@ Addressed. Empty input now returns an empty list.
 Yes, the focused regression test passes.
 ```
 
-Use the exact original source URL and its actual author's handle from complete
-evidence. Refresh missing or ambiguous identity evidence before preparing a
-reply. Quote the relevant original wording faithfully; use concise excerpts
+For new inline thread replies (`reply-inline`), omit the `Reply to ...` heading.
+The thread supplies the visible source context. Begin directly with the quoted
+feedback and answer, keeping further quote/answer pairs in the same reply:
+
+```markdown
+> Please handle empty input.
+
+Addressed. Empty input now returns an empty list.
+```
+
+For the standalone heading, use the exact original source URL and its actual
+author's handle from complete evidence. Preserve source identity and thread
+routing in structured publication evidence for both reply kinds. Refresh missing
+or ambiguous identity evidence before preparing a reply. Quote the relevant
+original wording faithfully; use concise excerpts
 rather than an entire long review or bot template. Prefix every quoted line,
 including blank lines, with `>`. Keep each supported answer outside the quote,
 immediately after the request it answers. One quote and answer is enough when it

@@ -648,8 +648,11 @@ still reconcile through the existing journal. Token savings are not measured.
 
 Feedback reply writers bundle all needed answers to one original source before
 publication, keyed transiently by canonical PR, source kind and database id.
-Each new body links that source, names its author and pairs faithful feedback
-excerpts with answers. Different sources and inline routing remain distinct.
+Each new standalone reply to a review body or top-level comment links that source
+and names its author in a `Reply to` heading. Inline thread replies omit that
+heading because the thread supplies visible source context; their structured
+source identity and root routing parent remain required. Both kinds pair faithful
+feedback excerpts with answers. Different sources and inline routing remain distinct.
 Repository agent instructions are not adopted for reply tasks, even through
 coordinator/publisher handoffs or copied earlier-stage guidance; code, validation
 and discussion remain factual evidence. Direct user instructions, private reply
