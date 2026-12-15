@@ -145,6 +145,11 @@ def review_recovery():
     return Recovery(handler)
 
 
+def edit_recovery():
+    from shared.edit_pr_recovery import Recovery
+    return Recovery(metadata=metadata, api=api)
+
+
 def blocks(retained, request):
     return review_recovery().blocks(retained, request)
 
@@ -324,7 +329,7 @@ def prepare(request, *, upstream=None, options=None):
                     refreshed = {**request, '_payload_hash': payload_hash}
                     return publication.refresh_prepared(path, 'ci-approve', handler(refreshed).prepare(), refreshed)
                 return {'operation': str(path), **retained, 'reused_intent': True}
-            if retained['status'] != 'not_applied' and approved.get('_payload_hash') == payload_hash:
+            if retained['status'] not in {'not_applied', 'disposed'} and approved.get('_payload_hash') == payload_hash:
                 if request.get('replaces'):
                     recovery().link(request['replaces'], str(path))
                 return {'operation':str(path),**retained,'reused_intent':True}
@@ -438,6 +443,9 @@ def publish(path, *, reconcile=False):
                 reconcile_argv=[sys.executable,str(Path(__file__).resolve()),'reconcile'],
                 confirm_not_applied=rejected_push if kind == 'push' else None)
         except Diagnostic as exc:
+            if kind == 'edit-pr' and publication.load(path)['status'] == 'pending':
+                from shared.diagnostics import command
+                exc.action = command([sys.executable, str(Path(__file__).resolve()), 'inspect-edit-pr', '--operation', str(path)], path)
             if kind == 'request-review' and publication.load(path)['status'] == 'pending':
                 from shared.diagnostics import command
                 exc.action = command([sys.executable, str(Path(__file__).resolve()), 'inspect-review-request', '--operation', str(path)], path)
@@ -466,6 +474,9 @@ def main():
     c=sub.add_parser('inspect-review-request');c.add_argument('--operation',type=Path,required=True)
     c=sub.add_parser('dispose-review-request');c.add_argument('--operation',type=Path,required=True)
     c.add_argument('--file',type=Path,required=True)
+    c=sub.add_parser('inspect-edit-pr');c.add_argument('--operation',type=Path,required=True)
+    c=sub.add_parser('dispose-edit-pr');c.add_argument('--operation',type=Path,required=True)
+    c.add_argument('--file',type=Path,required=True)
     a=p.parse_args()
     if a.action == 'prepare':
         result = prepare(json.loads(a.file.read_text()), upstream=a.upstream,
@@ -478,6 +489,10 @@ def main():
         result = review_recovery().inspect(a.operation)
     elif a.action == 'dispose-review-request':
         result = review_recovery().dispose(a.operation, json.loads(a.file.read_text()))
+    elif a.action == 'inspect-edit-pr':
+        result = edit_recovery().inspect(a.operation)
+    elif a.action == 'dispose-edit-pr':
+        result = edit_recovery().dispose(a.operation, json.loads(a.file.read_text()))
     else:
         result = publish(a.operation,reconcile=a.action=='reconcile')
     print(json.dumps(result,sort_keys=True))

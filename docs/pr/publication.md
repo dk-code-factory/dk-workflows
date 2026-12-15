@@ -35,6 +35,41 @@ Reply callers supply a `source` object with `kind` (`inline_comment`, `review` o
 
 Retain source identity, routing parent, head, exact body and operation path through handoffs and resume. Reuse the operation for reconciliation; do not infer a different destination from prose, replace the source URL or regenerate an uncertain reply's attribution. Exact-body observation must preserve the heading as well as the response.
 
+## Retire an obsolete uncertain description edit
+
+A failed `edit-pr` may have applied even when GitHub returned an error. An old
+payload absent from the current PR does not prove non-delivery. First reconcile
+the original operation. If its outcome remains unknown and the old title/body
+request is obsolete, explicit user authorization to retire that operation permits
+the following recovery. Ordinary iteration alone does not authorize retirement.
+
+Run `python3 PACKAGE_ROOT/scripts/publish.py inspect-edit-pr --operation FILE`.
+It reads the current PR URL, head, title/body and authenticated actor, returning
+their request-bound fingerprint and the original failure. It saves only the
+fingerprint in the existing operation, without copying current PR text. Reassess
+the old request and save:
+
+```json
+{"decision":"no_resend","reason":"The old description is obsolete; review a current replacement.","observation":"INSPECTED_FINGERPRINT","authorization":"ORIGINAL_USER_INSTRUCTION_SOURCE"}
+```
+
+Run `python3 PACKAGE_ROOT/scripts/publish.py dispose-edit-pr --operation FILE
+--file DECISION.json`. It rechecks inspected PR and actor evidence under the
+publication locks. Changed or unavailable evidence prevents retirement. The
+caller validates explicit authorization; a source string cannot grant it.
+
+The terminal result reports `status:disposed`, `historical_status:pending` and
+`delivery:unknown`. Original request, intent, failure and response stay intact;
+no successful receipt or non-delivery claim is created. The old operation can
+never send again or acquire a receipt from later PR state. Read-only reconciliation
+returns its permanent retirement even after subsequent PR or account changes.
+An identical disposition is idempotent and cannot replace its original reason.
+
+A fresh separately authorized edit can now be prepared against current metadata.
+Even identical parameters require fresh preparation and all live checks. Other
+uncertain operations retain their existing barriers. This path cannot retire
+prepared or verified edits, replies, reviews, pushes or merges.
+
 ## Recover an uncertain review request
 
 A pending `request-review` has an unknown delivery outcome. An empty current

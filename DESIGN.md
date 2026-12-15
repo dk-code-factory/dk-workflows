@@ -565,6 +565,27 @@ their own live checks; other actions require current disposition or reconciliati
 No new store, workflow fingerprint or analysis cache is introduced. These are
 recovery savings by design, without measured native token evidence.
 
+An obsolete uncertain `edit-pr` can be explicitly retired without claiming that
+its original send succeeded or failed. Inspection saves only a digest binding
+the existing request, current PR URL/head/title/body and authenticated actor.
+The caller supplies a substantive no-resend reassessment and the source of
+explicit user authorization. Admission rechecks that inspected evidence under
+the existing dispatch and operation locks, then stores a terminal `disposed`
+status and the compact disposition in the original operation. Request, intent,
+original failure and any response stay intact; no receipt is invented.
+
+The inspection expires on any consumed PR or actor change. Once admitted, the
+retirement is permanent for that exact request: later remote changes cannot
+resurrect it, and publishing it requires fresh preparation instead of sending.
+Reconciliation and fresh sessions read the same terminal unknown-delivery result
+without GitHub access or repeated model reconstruction. Separately authorized
+edits still require current metadata and dispatch checks, and other uncertain
+operations still block writes. This bounded disposition avoids futile repeated
+reconciliation and recovery analysis in this and subsequent sessions. It adds no
+store, copied metadata snapshot, workflow cache change or budget reset. Native
+API dollar savings are unmeasured; offline fresh-process, invalidation, partial
+recovery and no-resend tests establish behavior only.
+
 Use one read facade for workflow and selected PR-domain settings. Load only the
 requested sections, preserve each domain's documented precedence and return
 source references. No persisted effective-settings cache is necessary. A common
