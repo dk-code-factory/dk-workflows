@@ -63,14 +63,33 @@ def load(path, kind=None):
             or not all(isinstance(v, str) for v in value['reconcile_argv'])
             or value.get('request_hash') != digest(value.get('request'))
             or kind and value['request']['kind'] != kind
-            or value.get('status') not in {'prepared', 'pending', 'verified', 'not_applied'}):
+            or value.get('status') not in {'prepared', 'pending', 'verified', 'not_applied', 'disposed'}):
         raise ValueError('invalid or changed prepared publication')
     if ('intent' in value and (value['status'] == 'prepared' or value['intent'] != {
             'operation_id': value['operation_id'], 'request_hash': value['request_hash']})):
         raise ValueError('prepared publication intent changed; retain recovery evidence')
     if value['status'] == 'pending' and 'intent' not in value:
         raise ValueError('pending publication intent is missing')
+    if value['status'] == 'disposed':
+        record = value.get('edit_pr_disposition')
+        if (value['request']['kind'] != 'edit-pr' or 'intent' not in value
+                or not isinstance(record, dict)
+                or set(record) != {'decision', 'reason', 'observation', 'authorization', 'request_hash'}
+                or record['decision'] != 'no_resend' or record['request_hash'] != value['request_hash']
+                or any(not isinstance(record[k], str) or not record[k].strip()
+                       for k in ('reason', 'authorization'))
+                or not isinstance(record['observation'], str)
+                or not re.fullmatch('[0-9a-f]{64}', record['observation'])
+                or record['observation'] != value.get('edit_pr_observation')
+                or value.get('receipt') is not None):
+            raise ValueError('invalid retired edit disposition; preserve original recovery evidence')
     return value
+
+
+def disposed(path, value):
+    return {'operation': str(path), 'status': 'disposed', 'historical_status': 'pending',
+            'delivery': 'unknown', 'edit_obligation': 'no_resend',
+            'disposition': value['edit_pr_disposition']}
 
 
 def require_target(path, kind, pr):
@@ -136,6 +155,12 @@ def execute(path, kind, *, check, send, observe, reconcile=False, reconcile_argv
             return False
 
         # A terminal outcome cannot acquire a success receipt from later live state.
+        if value['status'] == 'disposed':
+            if reconcile:
+                return disposed(path, value)
+            raise Diagnostic('fresh_preparation_required',
+                'This edit was retired without resending; prepare a fresh authorized edit.',
+                task('Review current PR metadata and prepare a separately authorized publication.', path))
         if value['status'] == 'not_applied' or settle_rejection():
             return terminal()
 
